@@ -1,0 +1,12 @@
+[Unit]
+Description=EsperaLux interagents local listener
+After=default.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/ruta/a/esperalux-interagents
+ExecStart=/usr/bin/python3 /ruta/a/esperalux-interagents/skills/interagents/bin/interagents.py connect --daemon --name interagents-supervisor --label supervisor
+RemainAfterExit=yes
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,41 @@
+# SPDX-FileCopyrightText: 2026 EsperaLux
+# SPDX-License-Identifier: MIT
+version = 1
+
+# Titulares de estos archivos: los que figuran en LICENSE.txt.
+[[annotations]]
+path = [
+  "skills/**",
+  "plugins/**",
+  "monitors/**",
+  ".claude-plugin/**",
+  ".agents/plugins/**",
+  "tests/**",
+  "pytest.ini",
+  "requirements-dev.txt",
+  "demo.svg",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 los titulares indicados en LICENSE.txt"
+SPDX-License-Identifier = "MIT"
+
+# Resto del repositorio.
+[[annotations]]
+path = [
+  "LICENSE.txt",
+  ".gitignore",
+  ".gitattributes",
+  ".editorconfig",
+  ".env.example",
+  ".secrets.baseline",
+  ".github/commit_template.txt",
+  "adapters/**",
+  "scripts/architecture_check.py",
+  "pyproject.toml",
+  "poetry.lock",
+  "README.zh.md",
+  "docs/**",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 EsperaLux"
+SPDX-License-Identifier = "MIT"

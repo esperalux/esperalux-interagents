@@ -1,0 +1,45 @@
+# SPDX-FileCopyrightText: 2026 EsperaLux
+# SPDX-License-Identifier: MIT
+#
+# Instalar con `make setup`.
+# PENDIENTE(stack): formato, lint y tipos del stack (Python suma bandit y pip-audit; Node, npm audit).
+default_install_hook_types: [pre-commit]
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+        args: [--allow-multiple-documents]
+      - id: check-json
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: ["--maxkb=500"]
+      - id: detect-private-key
+      - id: mixed-line-ending
+        args: ["--fix=lf"]
+      - id: check-case-conflict
+
+  - repo: https://github.com/Yelp/detect-secrets
+    rev: v1.5.0
+    hooks:
+      - id: detect-secrets
+        args: ["--baseline", ".secrets.baseline", "--exclude-lines", "integrity=\"sha384-"]
+        exclude: (poetry|uv)\.lock$|package-lock\.json$|pnpm-lock\.yaml$
+
+  - repo: https://github.com/fsfe/reuse-tool
+    rev: v5.0.2
+    hooks:
+      - id: reuse-lint-file
+
+  - repo: local
+    hooks:
+      - id: repo-check
+        name: repo-check (estructura del repositorio)
+        entry: uv run --no-project -q python -m scripts.repo_check
+        language: system
+        pass_filenames: false
+        always_run: true

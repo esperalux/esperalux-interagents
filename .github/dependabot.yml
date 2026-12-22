@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 EsperaLux
+# SPDX-License-Identifier: MIT
+#
+# Un solo PR agrupado por ecosistema.
+version: 2
+updates:
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    groups:
+      all-dependencies:
+        patterns:
+          - "*"

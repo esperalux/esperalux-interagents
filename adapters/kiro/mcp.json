@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "interagents": {
+      "command": "python3",
+      "args": [
+        "/ruta/a/esperalux-interagents/skills/interagents/bin/interagents.py",
+        "mcp-stdio"
+      ]
+    }
+  }
+}

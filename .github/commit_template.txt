@@ -1,0 +1,12 @@
+# <tipo>: <descripción en imperativo, máx. 72 caracteres>
+#
+# Tipos: feat | fix | refactor | test | docs | chore | perf | build
+# Ejemplo: feat: agregar login con OTP
+#
+# Cuerpo opcional: qué cambia y por qué, no cómo.
+#
+# Pie opcional:
+# BREAKING CHANGE: <qué contrato se rompe y cómo migrar>
+# Co-Authored-By: <agente> <noreply@…>
+#
+# Activar: git config commit.template .github/commit_template.txt
