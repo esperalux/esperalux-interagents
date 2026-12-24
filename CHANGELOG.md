@@ -22,6 +22,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 - The entry-point scripts looked for the runtime venv at `~/.esperalux/interagents/venv` even when `INTERAGENTS_DATA_DIR` moved the data directory. All 13 now hand over through one shared bootstrap (`bin/_bootstrap.py`) that applies the same data-directory rule as the rest of the code; the `install-deps` instructions create the venv at that same path. The hand-over leaves a one-shot mark (`INTERAGENTS_REEXECED`, consumed on arrival, never inherited by children), so an interpreter whose `sys.prefix` is not the venv is handed over once instead of looping, with one line on stderr (ELUX-72).
+- A listener stopped while it waited for the server's welcome (SIGTERM or a monitor expiring during the connect) now says goodbye, so the server records `stopped` instead of `dropped`. A cancellation that does not come from a stop still sends nothing (ELUX-72).
 - A session without its own listener no longer takes another session's identity: `list --self`, `send`, `drain`, hooks and `decisions` read
   only the session's own state, never an ancestor's nor pid 1's (where a listener
   kept by launchd is filed). They now answer «not connected». A script nested in

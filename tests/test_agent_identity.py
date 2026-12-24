@@ -536,12 +536,55 @@ class TestPartialListing:
         )
         task = asyncio.create_task(client.run())
         await _settle(
-            lambda: (_agent_row(srv, "kanon") or {}).get("status") == "online"
+            lambda: (
+                (_agent_row(srv, "kanon") or {}).get("status") == "online"
+                and client.ever_connected
+            )
         )
         if stopped:
             client.stop()  # what SIGTERM and SIGINT call
         else:
             client._connect_task.cancel()  # the connection ends, nobody asked to stop
+        await _gone(srv, "kanon")
+        recorded = _agent_row(srv, "kanon")["left_reason"]
+        client.stop()
+        await asyncio.wait_for(task, timeout=3.0)
+
+        assert recorded == reason
+
+    @pytest.mark.parametrize("stopped, reason", [(True, "stopped"), (False, "dropped")])
+    async def test_a_stop_while_the_welcome_is_in_flight_still_says_goodbye(
+        self,
+        buses,
+        monkeypatch,
+        stopped,
+        reason,
+    ):
+        monkeypatch.setattr(
+            client_mod.shared, "verify_server_identity", lambda h, p: True
+        )
+        monkeypatch.setattr(
+            client_mod.spawn, "ensure_server_running", lambda *a, **kw: True
+        )
+        monkeypatch.setenv("INTERAGENTS_PPID_OVERRIDE", str(900010 + int(stopped)))
+        srv, port, _ = await buses()
+        client = client_mod.Client(
+            host="127.0.0.1",
+            port=port,
+            name="kanon",
+            label="claude",
+            idle_shutdown_minutes=10,
+        )
+        joined = srv._agent_joined
+
+        def joined_then_end_the_wait(state):
+            """The server is registered; the welcome has not been sent yet."""
+            joined(state)
+            end = client.stop if stopped else client._connect_task.cancel
+            asyncio.get_running_loop().call_soon(end)
+
+        monkeypatch.setattr(srv, "_agent_joined", joined_then_end_the_wait)
+        task = asyncio.create_task(client.run())
         await _gone(srv, "kanon")
         recorded = _agent_row(srv, "kanon")["left_reason"]
         client.stop()

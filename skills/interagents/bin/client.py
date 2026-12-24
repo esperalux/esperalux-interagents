@@ -374,7 +374,14 @@ class Client:
                     }
                 )
             )
-            welcome_raw = await ws.recv()
+            try:
+                welcome_raw = await ws.recv()
+            except asyncio.CancelledError:
+                # The server counts this session as online before the welcome is
+                # on the wire: a stop that lands here still has to say goodbye.
+                if self._stop.is_set():
+                    await self._say_goodbye(ws)
+                raise
             welcome = json.loads(welcome_raw)
             if welcome.get("op") == "error":
                 code = welcome.get("code", "")
