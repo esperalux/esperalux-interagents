@@ -17,17 +17,14 @@ from pathlib import Path
 from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[2]
-RUNTIME = Path.home() / ".esperalux/interagents/venv/bin/python"
 # Where the launchd job sends stdout and stderr (see README).
 LOG_NAME = "monitor.log"
-if (
-    not os.environ.get("INTERAGENTS_NO_REEXEC")
-    and RUNTIME.exists()
-    and Path(sys.prefix) != RUNTIME.parent.parent
-):
-    os.execv(str(RUNTIME), [str(RUNTIME), *sys.argv])
 sys.path.insert(0, str(ROOT / "skills/interagents"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from bin import _bootstrap
+
+_bootstrap.reexec_into_runtime_venv()
 
 import logrotate
 from bin import client, send, shared, storage

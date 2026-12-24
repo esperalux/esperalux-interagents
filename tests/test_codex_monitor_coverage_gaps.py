@@ -88,8 +88,8 @@ def stored_ids(bridge):
 # --- re-exec into the user's runtime -------------------------------------
 
 
-def runtime_under(home):
-    runtime = home / ".esperalux/interagents/venv/bin/python"
+def runtime_under(data_dir):
+    runtime = data_dir / "venv/bin/python"
     runtime.parent.mkdir(parents=True)
     runtime.write_text("")
     return runtime
@@ -97,7 +97,7 @@ def runtime_under(home):
 
 def test_module_hands_over_to_the_user_runtime_when_it_exists(tmp_path, monkeypatch):
     runtime = runtime_under(tmp_path)
-    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("INTERAGENTS_DATA_DIR", str(tmp_path))
     monkeypatch.delenv("INTERAGENTS_NO_REEXEC")
     execv = Mock()
     monkeypatch.setattr(os, "execv", execv)
@@ -112,7 +112,7 @@ def test_module_hands_over_to_the_user_runtime_when_it_exists(tmp_path, monkeypa
 
 def test_module_stays_put_when_reexec_is_disabled(tmp_path, monkeypatch):
     runtime_under(tmp_path)
-    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("INTERAGENTS_DATA_DIR", str(tmp_path))
     execv = Mock()
     monkeypatch.setattr(os, "execv", execv)
 
@@ -123,7 +123,7 @@ def test_module_stays_put_when_reexec_is_disabled(tmp_path, monkeypatch):
 
 def test_module_stays_put_when_already_inside_the_user_runtime(tmp_path, monkeypatch):
     runtime = runtime_under(tmp_path)
-    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("INTERAGENTS_DATA_DIR", str(tmp_path))
     monkeypatch.delenv("INTERAGENTS_NO_REEXEC")
     monkeypatch.setattr(sys, "prefix", str(runtime.parent.parent))
     execv = Mock()
@@ -135,7 +135,7 @@ def test_module_stays_put_when_already_inside_the_user_runtime(tmp_path, monkeyp
 
 
 def test_module_stays_put_when_the_user_runtime_is_absent(tmp_path, monkeypatch):
-    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("INTERAGENTS_DATA_DIR", str(tmp_path))
     monkeypatch.delenv("INTERAGENTS_NO_REEXEC")
     execv = Mock()
     monkeypatch.setattr(os, "execv", execv)
