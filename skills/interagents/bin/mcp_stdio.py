@@ -16,19 +16,15 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-_VENV = Path.home() / ".esperalux" / "interagents" / "venv"
-_VENV_PY = _VENV / "bin" / "python"
-if (
-    not os.environ.get("INTERAGENTS_NO_REEXEC")
-    and _VENV_PY.is_file()
-    and Path(sys.prefix).resolve() != _VENV.resolve()
-):
-    os.execv(str(_VENV_PY), [str(_VENV_PY), *sys.argv])
-
 _BIN_DIR = Path(__file__).resolve().parent
 _SKILL_DIR = _BIN_DIR.parent
 if str(_SKILL_DIR) not in sys.path:
     sys.path.insert(0, str(_SKILL_DIR))
+
+from bin import _bootstrap
+
+_bootstrap.reexec_into_runtime_venv()
+
 
 from bin import bootstrap, discover, memorybox, shared
 from bin.ports import ProjectMemoryConflict, ProjectMemoryStore

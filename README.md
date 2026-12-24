@@ -42,8 +42,9 @@ Install runtime dependencies into the isolated venv:
 python3 skills/interagents/bin/interagents.py install-deps
 ```
 
-The venv lives at `~/.esperalux/interagents/venv` and is used automatically by
-all entry points.
+The venv lives at `~/.esperalux/interagents/venv` (under `INTERAGENTS_DATA_DIR`
+when that variable is set) and is used automatically by all entry points.
+If you set `INTERAGENTS_DATA_DIR` after installing, run `install-deps` again so the venv is created under it.
 
 ## Generic CLI
 

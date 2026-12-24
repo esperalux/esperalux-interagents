@@ -830,6 +830,7 @@ def replaced(monkeypatch, tmp_path):
     venv_python.write_text("")
     calls = []
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.delenv("INTERAGENTS_DATA_DIR")
     monkeypatch.delenv("INTERAGENTS_NO_REEXEC")
     monkeypatch.setattr(os, "execv", lambda path, argv: calls.append((path, argv)))
     monkeypatch.setattr(sys, "argv", ["server.py", "--port", "1"])
@@ -848,6 +849,31 @@ def test_the_script_hands_over_to_the_runtime_venv_when_there_is_one(replaced):
 
 def test_the_script_stays_put_inside_the_runtime_venv(replaced, monkeypatch):
     monkeypatch.setattr(sys, "prefix", str(replaced.python.parent.parent))
+    runpy.run_path(str(SERVER_FILE), run_name="imported")
+    assert replaced.calls == []
+
+
+def test_the_script_looks_for_the_runtime_venv_in_the_data_dir(
+    replaced, monkeypatch, tmp_path
+):
+    data_dir = tmp_path / "custom-data"
+    custom_python = data_dir / "venv" / "bin" / "python"
+    custom_python.parent.mkdir(parents=True)
+    custom_python.write_text("")
+    monkeypatch.setenv("INTERAGENTS_DATA_DIR", str(data_dir))
+    runpy.run_path(str(SERVER_FILE), run_name="imported")
+    assert replaced.calls == [
+        (
+            str(custom_python),
+            [str(custom_python), str(SERVER_FILE), "--port", "1"],
+        )
+    ]
+
+
+def test_the_script_ignores_the_default_venv_when_the_data_dir_has_none(
+    replaced, monkeypatch, tmp_path
+):
+    monkeypatch.setenv("INTERAGENTS_DATA_DIR", str(tmp_path / "empty-data"))
     runpy.run_path(str(SERVER_FILE), run_name="imported")
     assert replaced.calls == []
 

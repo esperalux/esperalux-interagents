@@ -429,6 +429,7 @@ class TestScriptBootstrap:
 
         monkeypatch.delenv("INTERAGENTS_NO_REEXEC", raising=False)
         monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path))
+        monkeypatch.delenv("INTERAGENTS_DATA_DIR")
         monkeypatch.setattr(os, "execv", execv)
         monkeypatch.setattr(sys, "argv", [rescues.__file__, "report"])
 

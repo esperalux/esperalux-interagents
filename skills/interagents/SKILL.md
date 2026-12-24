@@ -322,7 +322,8 @@ Codex and Kiro — only Claude has `Monitor` for in-session streaming.
 ## install-deps — install runtime deps into an isolated venv
 
 Interagents keeps its Python deps in a dedicated venv at
-`~/.esperalux/interagents/venv` so it never touches the user's
+`~/.esperalux/interagents/venv` (or `$INTERAGENTS_DATA_DIR/venv` when that
+variable is set and not empty) so it never touches the user's
 system or user-level Python. Once the venv exists, every `bin/*.py`
 entry-point re-execs under that venv's interpreter automatically (a
 small bootstrap at the top of each script). The user doesn't need to
@@ -333,23 +334,23 @@ configure anything else.
 1. **Detect `uv`** with `command -v uv`. uv is faster but optional.
 2. **Print the exact commands you're about to run, then ask the user
    to confirm** before executing.
-3. **Create the venv** if it doesn't already exist:
-   - With uv: `uv venv ~/.esperalux/interagents/venv`
-   - Without uv: `python3 -m venv ~/.esperalux/interagents/venv`
+3. **Create the venv** if it doesn't already exist. Let `VENV` be
+   `${INTERAGENTS_DATA_DIR:-$HOME/.esperalux/interagents}/venv`: the same
+   place every entry point looks for it.
+   - With uv: `uv venv "$VENV"`
+   - Without uv: `python3 -m venv "$VENV"`
 4. **Install runtime deps into the venv**:
-   - With uv: `uv pip install -p ~/.esperalux/interagents/venv -r <bin>/../requirements.txt`
-   - Without uv: `~/.esperalux/interagents/venv/bin/pip install -r <bin>/../requirements.txt`
-5. **Tell the user**: "Installed in isolated venv at
-   `~/.esperalux/interagents/venv`. Future `/interagents` commands
-   will pick it up automatically."
+   - With uv: `uv pip install -p "$VENV" -r <bin>/../requirements.txt`
+   - Without uv: `"$VENV/bin/pip" install -r <bin>/../requirements.txt`
+5. **Tell the user**: "Installed in isolated venv at `$VENV`. Future
+   `/interagents` commands will pick it up automatically."
 
 ### Why isolated?
 
 - Doesn't pollute the user's system or user-level Python.
 - Doesn't conflict with the user's other projects' websockets/psutil
   versions.
-- Survives Python upgrades cleanly — just `rm -rf
-  ~/.esperalux/interagents/venv` to reset.
+- Survives Python upgrades cleanly — just `rm -rf "$VENV"` to reset.
 - Sidesteps PEP 668's `externally-managed-environment` guard
   (Homebrew / system Python / recent Debian/Ubuntu).
 

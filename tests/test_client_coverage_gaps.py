@@ -612,6 +612,7 @@ def replaced(monkeypatch, tmp_path):
     venv_python = tmp_path / ".esperalux" / "interagents" / "venv" / "bin" / "python"
     calls = []
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.delenv("INTERAGENTS_DATA_DIR")
     monkeypatch.delenv("INTERAGENTS_NO_REEXEC")
     monkeypatch.setattr(os, "execv", lambda path, argv: calls.append((path, argv)))
     monkeypatch.setattr(sys, "argv", ["client.py", "--name", "alpha"])
@@ -651,6 +652,33 @@ def test_the_script_stays_put_when_the_reexec_is_disabled(replaced, monkeypatch)
     replaced.python.parent.mkdir(parents=True)
     replaced.python.write_text("")
     monkeypatch.setenv("INTERAGENTS_NO_REEXEC", "1")
+    run_top_level()
+    assert replaced.calls == []
+
+
+def test_the_script_looks_for_the_runtime_venv_in_the_data_dir(
+    replaced, monkeypatch, tmp_path
+):
+    data_dir = tmp_path / "custom-data"
+    custom_python = data_dir / "venv" / "bin" / "python"
+    custom_python.parent.mkdir(parents=True)
+    custom_python.write_text("")
+    monkeypatch.setenv("INTERAGENTS_DATA_DIR", str(data_dir))
+    run_top_level()
+    assert replaced.calls == [
+        (
+            str(custom_python),
+            [str(custom_python), str(CLIENT_FILE), "--name", "alpha"],
+        )
+    ]
+
+
+def test_the_script_ignores_the_default_venv_when_the_data_dir_has_none(
+    replaced, monkeypatch, tmp_path
+):
+    replaced.python.parent.mkdir(parents=True)
+    replaced.python.write_text("")
+    monkeypatch.setenv("INTERAGENTS_DATA_DIR", str(tmp_path / "empty-data"))
     run_top_level()
     assert replaced.calls == []
 

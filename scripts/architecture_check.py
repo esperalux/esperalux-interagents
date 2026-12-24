@@ -25,6 +25,7 @@ CORE = Path("skills/interagents")
 BUNDLE = Path("plugins/interagents-codex/skills/interagents")
 LAYERS = {
     "__init__": 0,
+    "_bootstrap": 0,
     "auto_start": 0,
     "compaction": 1,
     "decisionbox": 1,
