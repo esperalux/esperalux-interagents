@@ -74,37 +74,39 @@ def ensure_server_running(
         raise
 
     log.info("ensure: bind succeeded; spawning server")
-    shared.secure_dir(shared.data_dir())
-    shared.ensure_token(shared.token_path())
-
-    os.set_inheritable(s.fileno(), True)
-    log_path = shared.server_log_path()
-    log_fd = os.open(str(log_path), os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
     try:
-        proc = subprocess.Popen(
-            [
-                python,
-                str(server_path),
-                "--fd",
-                str(s.fileno()),
-                "--host",
-                str(host),
-                "--port",
-                str(port),
-                "--idle-shutdown-minutes",
-                str(idle_shutdown_minutes),
-            ],
-            pass_fds=(s.fileno(),),
-            stdin=subprocess.DEVNULL,
-            stdout=log_fd,
-            stderr=log_fd,
-            start_new_session=True,
-            close_fds=True,
-        )
-        log.info("ensure: spawned server pid=%s", proc.pid)
+        shared.secure_dir(shared.data_dir())
+        shared.ensure_token(shared.token_path())
+
+        os.set_inheritable(s.fileno(), True)
+        log_path = shared.server_log_path()
+        log_fd = os.open(str(log_path), os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+        try:
+            proc = subprocess.Popen(
+                [
+                    python,
+                    str(server_path),
+                    "--fd",
+                    str(s.fileno()),
+                    "--host",
+                    str(host),
+                    "--port",
+                    str(port),
+                    "--idle-shutdown-minutes",
+                    str(idle_shutdown_minutes),
+                ],
+                pass_fds=(s.fileno(),),
+                stdin=subprocess.DEVNULL,
+                stdout=log_fd,
+                stderr=log_fd,
+                start_new_session=True,
+                close_fds=True,
+            )
+            log.info("ensure: spawned server pid=%s", proc.pid)
+        finally:
+            os.close(log_fd)
     finally:
-        os.close(log_fd)
-    s.close()
+        s.close()
     ready = wait_for_server(host, port, timeout=5.0)
     log.info("ensure: wait_for_server returned %s", ready)
     return ready
