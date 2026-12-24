@@ -20,14 +20,10 @@ _REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
-_RUNTIME = Path.home() / ".esperalux/interagents/venv/bin/python"
-if (
-    __name__ == "__main__"
-    and not os.environ.get("INTERAGENTS_NO_REEXEC")
-    and _RUNTIME.exists()
-    and Path(sys.prefix) != _RUNTIME.parent.parent
-):
-    os.execv(str(_RUNTIME), [str(_RUNTIME), *sys.argv])  # pragma: no cover
+from bin import _bootstrap
+
+if __name__ == "__main__":
+    _bootstrap.reexec_into_runtime_venv()  # pragma: no cover
 
 import websockets
 

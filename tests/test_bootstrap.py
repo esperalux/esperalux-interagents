@@ -22,6 +22,7 @@ BUNDLE_BIN = (
     / "interagents"
     / "bin"
 )
+MONITOR = BIN_DIR.parents[2] / "adapters" / "codex" / "monitor.py"
 ENTRY_POINTS = sorted(
     path.name
     for path in BIN_DIR.glob("*.py")
@@ -211,7 +212,7 @@ def test_a_failed_exec_leaves_no_mark_behind(monkeypatch, tmp_path):
     assert "INTERAGENTS_REEXECED" not in os.environ
 
 
-def test_the_thirteen_entry_points_share_the_one_handover():
+def test_the_fourteen_entry_points_share_the_one_handover():
     assert ENTRY_POINTS == [
         "client.py",
         "decisions.py",
@@ -226,6 +227,7 @@ def test_the_thirteen_entry_points_share_the_one_handover():
         "send.py",
         "server.py",
         "state.py",
+        "watchdog.py",
     ]
 
 
@@ -327,3 +329,71 @@ def test_an_interpreter_whose_prefix_is_not_the_venv_is_handed_over_exactly_once
         counter.read_text().splitlines(),
         "continuing without a second exec" in done.stderr,
     ) == ("ran None None", ["x"], True), done.stderr
+
+
+def fake_venv_python(data_dir):
+    python = install_python(
+        data_dir / "venv", f'#!/bin/sh\necho "{HANDED_OVER} $0 $1"\n'
+    )
+    python.chmod(python.stat().st_mode | stat.S_IXUSR)
+    return python
+
+
+@pytest.mark.slow
+def test_the_codex_monitor_hands_over_to_the_venv_of_the_data_dir_from_any_cwd(
+    tmp_path,
+):
+    data_dir = tmp_path / "data"
+    python = fake_venv_python(data_dir)
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    done = subprocess.run(
+        [sys.executable, str(MONITOR), "--cwd", str(elsewhere)],
+        cwd=elsewhere,
+        env=clean_env(tmp_path, data_dir),
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert done.stdout.strip() == f"{HANDED_OVER} {python} {MONITOR}", done.stderr
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("script_path", [BIN_DIR / "watchdog.py", MONITOR], ids=str)
+def test_a_launchd_style_start_hands_over_from_the_default_data_dir(
+    script_path, tmp_path
+):
+    home = tmp_path / "home"
+    python = fake_venv_python(home / ".esperalux" / "interagents")
+    done = subprocess.run(
+        [sys._base_executable, str(script_path), "--port", "1"],
+        cwd=tmp_path,
+        env={"HOME": str(home), "PATH": "/usr/bin:/bin:/usr/sbin:/sbin"},
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert done.stdout.strip() == f"{HANDED_OVER} {python} {script_path}", done.stderr
+
+
+@pytest.mark.slow
+def test_importing_the_watchdog_leaves_the_process_where_it_is(tmp_path):
+    data_dir = tmp_path / "data"
+    fake_venv_python(data_dir)
+    done = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            f"import sys; sys.path.insert(0, {str(BIN_DIR.parent)!r}); "
+            "import bin.watchdog; print('imported')",
+        ],
+        cwd=tmp_path,
+        env=clean_env(tmp_path, data_dir),
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert (done.stdout.strip(), done.returncode) == ("imported", 0), done.stderr
