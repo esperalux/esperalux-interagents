@@ -47,7 +47,7 @@ def install_runtime_venv(home: Path) -> Path:
 def arm_reexec(monkeypatch, home: Path) -> Path:
     """Make the script believe a runtime venv exists and it is not running in it."""
     monkeypatch.setenv("HOME", str(home))
-    monkeypatch.delenv("INTERAGENTS_DATA_DIR")
+    monkeypatch.delenv("INTERAGENTS_DATA_DIR", raising=False)
     monkeypatch.delenv(NO_REEXEC, raising=False)
 
     def record(program, args):

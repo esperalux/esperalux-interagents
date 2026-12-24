@@ -834,7 +834,7 @@ def test_server_moves_itself_into_the_isolated_venv(tmp_path, opt_out, reexecs):
     venv_python.write_text('#!/bin/sh\necho "venv:$1"\n')
     venv_python.chmod(0o700)
     env = {**os.environ, "HOME": str(tmp_path), "INTERAGENTS_NO_REEXEC": opt_out}
-    env.pop("INTERAGENTS_DATA_DIR")
+    env.pop("INTERAGENTS_DATA_DIR", None)
 
     proc = subprocess.run(
         [sys.executable, str(mcp_stdio._BIN_DIR / "mcp_stdio.py")],

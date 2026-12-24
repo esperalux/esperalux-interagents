@@ -1,3 +1,4 @@
+import os
 import socket
 import sys
 from pathlib import Path
@@ -29,6 +30,14 @@ def unsupervised(monkeypatch):
     from bin import spawn
 
     monkeypatch.setattr(spawn, "supervisor_owns", lambda *a: False)
+
+
+@pytest.fixture(autouse=True)
+def no_handover_mark_left_behind():
+    """A test that reaches the hand-over with `os.execv` replaced leaves its mark."""
+    os.environ.pop("INTERAGENTS_REEXECED", None)
+    yield
+    os.environ.pop("INTERAGENTS_REEXECED", None)
 
 
 @pytest.fixture(autouse=True)

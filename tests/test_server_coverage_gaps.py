@@ -830,7 +830,7 @@ def replaced(monkeypatch, tmp_path):
     venv_python.write_text("")
     calls = []
     monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.delenv("INTERAGENTS_DATA_DIR")
+    monkeypatch.delenv("INTERAGENTS_DATA_DIR", raising=False)
     monkeypatch.delenv("INTERAGENTS_NO_REEXEC")
     monkeypatch.setattr(os, "execv", lambda path, argv: calls.append((path, argv)))
     monkeypatch.setattr(sys, "argv", ["server.py", "--port", "1"])
