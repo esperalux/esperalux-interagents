@@ -14,11 +14,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 - Data directory is now `~/.esperalux/interagents` and launchd labels are `local.esperalux.*` (use `INTERAGENTS_DATA_DIR` to keep a previous `~/.olimpus/interagents`); the runtime venv follows `INTERAGENTS_DATA_DIR`.
 - Dev dependencies in `poetry.lock` only: `pytest` 9.1.1 → 9.2.0 (MIT, 2026-10-27) and `pytest-asyncio` 1.4.0 → 1.5.0 (Apache-2.0, 2026-11-12). `pyproject.toml` and `requirements-dev.txt` keep their floors (`pytest>=8`, `pytest-asyncio>=0.23`, `ruff>=0.15`) so older versions remain supported; `ruff` is not locked, so its floor is not raised. Replaces Dependabot #1 (ELUX-79).
+- Behavior change: with `INTERAGENTS_DATA_DIR` set, the runtime venv is now looked up at `$INTERAGENTS_DATA_DIR/venv` only. If it exists solely at the default `~/.esperalux/interagents/venv`, the scripts stop using it: run `install-deps` again (ELUX-72).
+- Tests: `asyncio_default_fixture_loop_scope = function` is now set in `pytest.ini`, so async fixtures keep the scope pytest-asyncio 1.x already applies, without its deprecation warning (ELUX-72).
 
 ### Added
 - Public import as esperalux-interagents (MIT): ruff lint/format baseline, local repository checks, no CI workflows.
 
 ### Fixed
+- The entry-point scripts looked for the runtime venv at `~/.esperalux/interagents/venv` even when `INTERAGENTS_DATA_DIR` moved the data directory. All 13 now hand over through one shared bootstrap (`bin/_bootstrap.py`) that applies the same data-directory rule as the rest of the code; the `install-deps` instructions create the venv at that same path. The hand-over leaves a one-shot mark (`INTERAGENTS_REEXECED`, consumed on arrival, never inherited by children), so an interpreter whose `sys.prefix` is not the venv is handed over once instead of looping, with one line on stderr (ELUX-72).
 - A session without its own listener no longer takes another session's identity: `list --self`, `send`, `drain`, hooks and `decisions` read
   only the session's own state, never an ancestor's nor pid 1's (where a listener
   kept by launchd is filed). They now answer «not connected». A script nested in

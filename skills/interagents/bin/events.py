@@ -2,22 +2,17 @@
 
 from __future__ import annotations
 
-import os
 import sys
 from pathlib import Path
-
-_VENV = Path.home() / ".esperalux" / "interagents" / "venv"
-_VENV_PY = _VENV / "bin" / "python"
-if (
-    not os.environ.get("INTERAGENTS_NO_REEXEC")
-    and _VENV_PY.is_file()
-    and Path(sys.prefix).resolve() != _VENV.resolve()
-):
-    os.execv(str(_VENV_PY), [str(_VENV_PY), *sys.argv])
 
 _SKILL_DIR = Path(__file__).resolve().parent.parent
 if str(_SKILL_DIR) not in sys.path:
     sys.path.insert(0, str(_SKILL_DIR))
+
+from bin import _bootstrap
+
+_bootstrap.reexec_into_runtime_venv()
+
 
 import argparse
 

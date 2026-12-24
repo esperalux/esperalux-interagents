@@ -514,6 +514,7 @@ class TestRunAsAScript:
         venv_python.touch()
         replaced = []
         monkeypatch.setenv("HOME", str(tmp_path))
+        monkeypatch.delenv("INTERAGENTS_DATA_DIR", raising=False)
         monkeypatch.delenv("INTERAGENTS_NO_REEXEC", raising=False)
         monkeypatch.setattr(
             os, "execv", lambda path, argv: replaced.append((path, argv))

@@ -929,6 +929,7 @@ def test_the_script_moves_into_the_runtime_venv(tmp_path, monkeypatch):
     python.parent.mkdir(parents=True)
     python.touch()
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.delenv("INTERAGENTS_DATA_DIR", raising=False)
     monkeypatch.delenv("INTERAGENTS_NO_REEXEC", raising=False)
     calls = []
 
