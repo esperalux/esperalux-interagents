@@ -13,6 +13,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 - Data directory is now `~/.esperalux/interagents` and launchd labels are `local.esperalux.*` (use `INTERAGENTS_DATA_DIR` to keep a previous `~/.olimpus/interagents`); the runtime venv follows `INTERAGENTS_DATA_DIR`.
+- Dev dependencies in `poetry.lock` only: `pytest` 9.1.1 → 9.2.0 (MIT, 2026-10-27) and `pytest-asyncio` 1.4.0 → 1.5.0 (Apache-2.0, 2026-11-12). `pyproject.toml` and `requirements-dev.txt` keep their floors (`pytest>=8`, `pytest-asyncio>=0.23`, `ruff>=0.15`) so older versions remain supported; `ruff` is not locked, so its floor is not raised. Replaces Dependabot #1 (ELUX-79).
 
 ### Added
 - Public import as esperalux-interagents (MIT): ruff lint/format baseline, local repository checks, no CI workflows.
