@@ -10,6 +10,7 @@ import json
 import os
 import re
 import signal
+import sqlite3
 import sys
 import time
 from datetime import datetime, timezone
@@ -375,6 +376,28 @@ def monitor_dir(name):
     return shared.data_dir() / "codex-monitors" / name
 
 
+def print_status(directory):
+    """Print what the monitor in `directory` has recorded; read-only."""
+    for line in logrotate.status_lines(directory / LOG_NAME):
+        print(line)
+    path = directory / "monitor.sqlite3"
+    if not path.exists():
+        print("not started")
+        return
+    try:
+        with contextlib.closing(
+            sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+        ) as db:
+            for row in db.execute(
+                "select key,value from settings where key in ('thread_id','cwd')"
+            ):
+                print(f"{row[0]}={row[1]}")
+            for row in db.execute("select status,count(*) from jobs group by status"):
+                print(f"{row[0]}={row[1]}")
+    except sqlite3.Error as error:
+        sys.exit(f"monitor state unreadable: {error}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--name", default="codex-monitor")
@@ -393,7 +416,10 @@ def main():
     args = parser.parse_args()
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,39}", args.name):
         parser.error("Invalid monitor name")
-    args.cwd = str(Path(args.cwd).resolve(strict=True))
+    try:
+        args.cwd = str(Path(args.cwd).resolve(strict=True))
+    except (OSError, RuntimeError):
+        parser.error("cwd does not exist or cannot be resolved")
     if not Path(args.cwd).is_dir() or args.turn_timeout <= 0:
         parser.error("cwd must be a directory and timeout positive")
     if not storage.sqlite_enabled():
@@ -401,21 +427,7 @@ def main():
     directory = monitor_dir(args.name)
     shared.secure_dir(directory)
     if args.status:
-        for line in logrotate.status_lines(directory / LOG_NAME):
-            print(line)
-        import sqlite3
-
-        path = directory / "monitor.sqlite3"
-        if not path.exists():
-            print("not started")
-            return
-        with sqlite3.connect(f"file:{path}?mode=ro", uri=True) as db:
-            for row in db.execute(
-                "select key,value from settings where key in ('thread_id','cwd')"
-            ):
-                print(f"{row[0]}={row[1]}")
-            for row in db.execute("select status,count(*) from jobs group by status"):
-                print(f"{row[0]}={row[1]}")
+        print_status(directory)
         return
     with (directory / "monitor.lock").open("w") as lock:
         try:

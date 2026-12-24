@@ -530,6 +530,54 @@ def test_status_prints_the_thread_and_the_job_counts(cli, capsys):
     assert directory.stat().st_mode & 0o777 == 0o700, "monitor state stays private"
 
 
+def test_a_workspace_that_does_not_exist_is_refused_without_a_traceback(
+    cli, capsys, tmp_path
+):
+    with pytest.raises(SystemExit) as stop:
+        cli.invoke("--cwd", str(tmp_path / "gone"))
+    assert stop.value.code == 2
+    assert "cwd does not exist or cannot be resolved" in capsys.readouterr().err
+
+
+def test_status_closes_the_connection_it_opened(cli, monkeypatch):
+    directory = monitor.monitor_dir("codex-test")
+    monitor.Journal(directory / "monitor.sqlite3", str(cli.workspace)).db.close()
+    opened = []
+    real_connect = sqlite3.connect
+
+    def recording(*args, **kwargs):
+        opened.append(real_connect(*args, **kwargs))
+        return opened[-1]
+
+    monkeypatch.setattr(monitor.sqlite3, "connect", recording)
+
+    cli.invoke("--cwd", str(cli.workspace), "--name", "codex-test", "--status")
+
+    with pytest.raises(sqlite3.ProgrammingError, match="closed database"):
+        opened[0].execute("select 1")
+
+
+@pytest.mark.parametrize(
+    ("content", "reason"),
+    [
+        (b"", "no such table"),
+        (b"this is not a database " * 8, "file is not a database"),
+    ],
+    ids=["no-tables", "not-a-database"],
+)
+def test_status_of_a_state_file_it_cannot_read_ends_with_a_message(
+    cli, content, reason
+):
+    directory = monitor.monitor_dir("codex-test")
+    monitor.shared.secure_dir(directory)
+    (directory / "monitor.sqlite3").write_bytes(content)
+
+    with pytest.raises(SystemExit) as stop:
+        cli.invoke("--cwd", str(cli.workspace), "--name", "codex-test", "--status")
+
+    assert str(stop.value.code).startswith(f"monitor state unreadable: {reason}")
+
+
 def test_a_second_monitor_with_the_same_name_is_refused(cli, capsys):
     directory = monitor.monitor_dir("codex-test")
     monitor.shared.secure_dir(directory)
