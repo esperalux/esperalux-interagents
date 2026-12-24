@@ -15,6 +15,7 @@ import pytest
 from bin import shared, spawn
 
 HOST = "127.0.0.1"
+CLOSED_FD = -1
 
 
 class Clock:
@@ -291,6 +292,59 @@ def test_a_spawn_that_fails_still_releases_the_log_descriptor_and_raises(
         spawn.ensure_server_running(port=free_port, python="/nope")
 
     assert closed_fds == [seen["log_fd"]]
+
+
+def _raising(error):
+    def boom(*args, **kwargs):
+        raise error
+
+    return boom
+
+
+def _break_data_dir(monkeypatch, tmp_path):
+    monkeypatch.setattr(spawn.shared, "secure_dir", _raising(PermissionError("dir")))
+
+
+def _break_token(monkeypatch, tmp_path):
+    monkeypatch.setattr(spawn.shared, "ensure_token", _raising(PermissionError("tok")))
+
+
+def _break_log_file(monkeypatch, tmp_path):
+    missing = tmp_path / "missing" / "server.log"
+    monkeypatch.setattr(spawn.shared, "server_log_path", lambda: missing)
+
+
+def _break_popen(monkeypatch, tmp_path):
+    monkeypatch.setattr(spawn.subprocess, "Popen", _raising(OSError("no exec")))
+
+
+@pytest.mark.parametrize(
+    "break_it",
+    [_break_data_dir, _break_token, _break_log_file, _break_popen],
+    ids=["data-dir", "token", "log-file", "popen"],
+)
+def test_a_spawn_that_fails_leaves_the_port_free_to_take_again(
+    down, tmp_data_dir, tmp_path, free_port, monkeypatch, break_it
+):
+    created = []
+    real_socket = socket.socket
+
+    def recording(*args):
+        created.append(real_socket(*args))
+        return created[-1]
+
+    monkeypatch.setattr(spawn.socket, "socket", recording)
+    break_it(monkeypatch, tmp_path)
+
+    with pytest.raises(OSError):
+        spawn.ensure_server_running(port=free_port)
+
+    retaken = real_socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        retaken.bind((HOST, free_port))
+    finally:
+        retaken.close()
+    assert [sock.fileno() for sock in created] == [CLOSED_FD]
 
 
 def test_the_default_server_is_the_one_next_to_this_module():
